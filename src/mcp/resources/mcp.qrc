@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/mcp">
+        <file>tools.json</file>
+    </qresource>
+</RCC>

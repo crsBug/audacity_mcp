@@ -1,0 +1,790 @@
+{
+ "tools": [
+  {
+   "name": "status",
+   "description": "Overview: open windows, current project, playback/recording state, pending dialogs. Good first call.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "project",
+   "description": "Create, open, save or close a project. Opening or creating while a project is open uses a new window, which becomes the default window. Closing with unsaved changes asks; pass discard=true to throw changes away (refused if that would lose a recording that exists nowhere else).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "new",
+       "open",
+       "save",
+       "save_as",
+       "close"
+      ]
+     },
+     "path": {
+      "type": "string",
+      "description": "Absolute path of an .aup4/.aup3 file (open, save, save_as)"
+     },
+     "discard": {
+      "type": "boolean",
+      "description": "close: discard unsaved changes"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "get_project",
+   "description": "Tracks (id, title, type, mute, solo, volume, pan, role), clips (id, start, end) and labels, plus the selection. Role 'original' is a protected, muted backup; 'edited' has such a backup; 'untouched' was not edited yet.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "include_clips": {
+      "type": "boolean",
+      "description": "Default true"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "import_audio",
+   "description": "Import audio files (WAV, MP3, FLAC, OGG; M4A/AAC and more when FFmpeg is found) as new tracks. Creates a project if none is open. No dialogs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "Absolute file paths"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "files"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "export_audio",
+   "description": "Export to an audio file without dialogs. The extension picks the format: wav, mp3, flac, ogg, and m4a, opus etc. when available. Muted tracks and original backups are left out. Refuses to overwrite a file that was imported as source.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Absolute target path"
+     },
+     "overwrite": {
+      "type": "boolean",
+      "description": "Replace an existing file. Default false"
+     },
+     "tracks": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      },
+      "description": "Only these track ids"
+     },
+     "start": {
+      "type": "number",
+      "description": "Seconds"
+     },
+     "end": {
+      "type": "number",
+      "description": "Seconds"
+     },
+     "sample_rate": {
+      "type": "integer"
+     },
+     "channels": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "mono",
+       "stereo"
+      ]
+     },
+     "mp3_kbps": {
+      "type": "integer",
+      "description": "Constant bitrate for mp3, e.g. 192"
+     },
+     "wav_encoding": {
+      "type": "string",
+      "enum": [
+       "int16",
+       "int24",
+       "float32"
+      ]
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "select",
+   "description": "Set the selection that commands and effects act on. Original backups are never selected.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tracks": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      },
+      "description": "Track ids; omit for all audio tracks"
+     },
+     "start": {
+      "type": "number",
+      "description": "Seconds"
+     },
+     "end": {
+      "type": "number",
+      "description": "Seconds"
+     },
+     "clips": {
+      "type": "array",
+      "description": "Select whole clips instead of a time range",
+      "items": {
+       "type": "object",
+       "properties": {
+        "track": {
+         "type": "integer"
+        },
+        "clip": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "track",
+        "clip"
+       ]
+      }
+     },
+     "none": {
+      "type": "boolean",
+      "description": "Clear the selection"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "track",
+   "description": "Change tracks. 'restore_original' adds an editable copy of the protected original of an edited track.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "rename",
+       "delete",
+       "duplicate",
+       "mute",
+       "unmute",
+       "solo",
+       "unsolo",
+       "volume",
+       "pan",
+       "restore_original"
+      ]
+     },
+     "tracks": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     },
+     "value": {
+      "description": "rename: text; volume: dB; pan: -100 (left) to 100 (right)",
+      "type": [
+       "string",
+       "number"
+      ]
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "action",
+     "tracks"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_commands",
+   "description": "Search Audacity's built-in commands (menu and toolbar functions: cut, split, join, fades, labels, zoom, view, record, preferences ...). Returns names, parameters and whether each is available now.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Words to search for in name, title and description. Omit for module names only"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Default 40"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "run_command",
+   "description": "Run a command found with list_commands. Most editing commands act on the selection, so call 'select' first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "command": {
+      "type": "string",
+      "description": "e.g. trackedit/split"
+     },
+     "params": {
+      "type": "object"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "command"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_effects",
+   "description": "Search installed effects, generators and analyzers (built-in, Nyquist, VST3).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "processor",
+       "generator",
+       "analyzer",
+       "tool"
+      ]
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "describe_effect",
+   "description": "Parameters of an effect with type, range, default and choices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "effect": {
+      "type": "string",
+      "description": "Effect id or exact title"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "effect"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "apply_effect",
+   "description": "Apply an effect, generator or analyzer without its dialog. Omitted parameters take their defaults, or the values used last if no parameter is given.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "effect": {
+      "type": "string",
+      "description": "Effect id or exact title"
+     },
+     "params": {
+      "type": "object",
+      "description": "Names and values from describe_effect"
+     },
+     "tracks": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      },
+      "description": "Default: all audio tracks except originals"
+     },
+     "start": {
+      "type": "number",
+      "description": "Seconds. Default: start of audio"
+     },
+     "end": {
+      "type": "number",
+      "description": "Seconds. Default: end of audio"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     },
+     "noise_profile": {
+      "type": "object",
+      "description": "Only for 'Noise reduction': seconds range that contains nothing but noise. Needed once",
+      "properties": {
+       "start": {
+        "type": "number"
+       },
+       "end": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "start",
+       "end"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "effect"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "transport",
+   "description": "Playback and recording.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "play",
+       "pause",
+       "stop",
+       "seek",
+       "record"
+      ]
+     },
+     "position": {
+      "type": "number",
+      "description": "Seconds, for seek and play"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "history",
+   "description": "Undo history.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "list",
+       "undo",
+       "redo",
+       "goto"
+      ]
+     },
+     "index": {
+      "type": "integer",
+      "description": "State index for goto"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "analyze_audio",
+   "description": "Measure audio per track without changing it: loudness (LUFS), peak, RMS, noise floor, clipping, silent sections and a level curve. Values are the clip content before track volume and effects stack. Loudness of mono tracks is measured as a single channel, which is 3 LU lower than the 'DualMono' measure of Loudness Normalization.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "tracks": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      }
+     },
+     "start": {
+      "type": "number"
+     },
+     "end": {
+      "type": "number"
+     },
+     "buckets": {
+      "type": "integer",
+      "description": "Points of the level curve, default 40"
+     },
+     "silence_db": {
+      "type": "number",
+      "description": "Default -50"
+     },
+     "silence_min": {
+      "type": "number",
+      "description": "Minimum length in seconds, default 0.5"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "settings",
+   "description": "Search, read and change application settings. Settings not listed here can be changed in the preferences dialog with ui_action. The key ffmpeg/library_path is the folder of the FFmpeg libraries, needed for M4A.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "search",
+       "set",
+       "reset"
+      ]
+     },
+     "query": {
+      "type": "string",
+      "description": "search: words in key or description"
+     },
+     "key": {
+      "type": "string",
+      "description": "set/reset: key as 'module/path'"
+     },
+     "value": {
+      "description": "set: new value",
+      "type": [
+       "string",
+       "number",
+       "boolean"
+      ]
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ui_inspect",
+   "description": "List visible controls of the window and open dialogs with refs (e12), names, values and positions in screenshot pixels.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Only controls whose name, section or panel contains this text"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Default 150"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ui_action",
+   "description": "Operate the user interface by mouse or keyboard. Prefer the specific tools where they exist. Target is a ref from ui_inspect or x,y in screenshot pixels.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "click",
+       "double_click",
+       "right_click",
+       "activate",
+       "type",
+       "key",
+       "drag",
+       "scroll",
+       "hover"
+      ]
+     },
+     "ref": {
+      "type": "string"
+     },
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     },
+     "to_x": {
+      "type": "number"
+     },
+     "to_y": {
+      "type": "number"
+     },
+     "text": {
+      "type": "string",
+      "description": "type: text to enter; key: e.g. 'Ctrl+A', 'Return', 'Escape', 'Tab'"
+     },
+     "amount": {
+      "type": "number",
+      "description": "scroll: wheel steps, positive is up"
+     },
+     "modifiers": {
+      "type": "string",
+      "description": "e.g. 'Ctrl+Shift'"
+     },
+     "replace": {
+      "type": "boolean",
+      "description": "type: replace the existing content"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "screenshot",
+   "description": "Picture of the window including open dialogs and menus.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ref": {
+      "type": "string",
+      "description": "Only this control"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "dialog",
+   "description": "Read or answer a question or file request that Audacity raised, or wait for a long action to finish. Dialogs with own layout are operated with ui_inspect and ui_action.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "get",
+       "answer",
+       "wait"
+      ]
+     },
+     "button": {
+      "type": "string",
+      "description": "Button text or id"
+     },
+     "path": {
+      "type": "string",
+      "description": "File or folder for a file request"
+     },
+     "paths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "cancel": {
+      "type": "boolean"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}
