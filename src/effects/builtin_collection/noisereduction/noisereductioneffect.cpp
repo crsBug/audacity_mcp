@@ -298,6 +298,9 @@ bool NoiseReductionEffect::Process(EffectInstance&, EffectSettings& s)
     if (settings.mDoProfile) {
         const auto spectrumSize = settings.SpectrumSize();
         mStatistics = std::make_unique<Statistics>(spectrumSize, track->GetRate());
+    } else if (!mStatistics) {
+        mLastError = TranslatableString("effects-noisereduction", "A noise profile is required first.").translated().toStdString();
+        return false;
     } else if (mStatistics->mWindowSize != settings.WindowSize()) {
         // possible only with advanced settings
         mLastError
