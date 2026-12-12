@@ -43,6 +43,7 @@ class McpInteractive;
 class McpSession;
 class McpUi;
 class OriginalGuard;
+class RecordingPanel;
 
 class IMcpHost
 {
@@ -157,6 +158,7 @@ private:
     std::shared_ptr<McpInteractive> m_interactive;
     std::shared_ptr<OriginalGuard> m_guard;
     std::unique_ptr<McpUi> m_ui;
+    std::unique_ptr<RecordingPanel> m_recordingPanel;
 
     std::optional<Running> m_running;
     std::optional<QJsonObject> m_lastResult; // of an action whose call was answered before it had finished

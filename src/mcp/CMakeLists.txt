@@ -23,6 +23,8 @@ set(MODULE_SRC
     ${CMAKE_CURRENT_LIST_DIR}/internal/mcpsourcefiles.h
     ${CMAKE_CURRENT_LIST_DIR}/internal/mcpui.cpp
     ${CMAKE_CURRENT_LIST_DIR}/internal/mcpui.h
+    ${CMAKE_CURRENT_LIST_DIR}/internal/recordingpanel.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/internal/recordingpanel.h
 
     ${CMAKE_CURRENT_LIST_DIR}/internal/au3/originalguard.cpp
     ${CMAKE_CURRENT_LIST_DIR}/internal/au3/originalguard.h
@@ -51,6 +53,7 @@ set(MODULE_LINK
     au3-wave-track
     effects_builtin_collection
     Qt::Network
+    Qt::Qml
     Qt::Quick
 )
 

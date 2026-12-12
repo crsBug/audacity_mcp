@@ -785,6 +785,110 @@
     "destructiveHint": true,
     "openWorldHint": false
    }
+  },
+  {
+   "name": "recording_panel",
+   "description": "A window that leads a speaker through a list of lines: figure, voice, text and big START, DONE and RESET buttons. The speaker records alone, without waiting for you. Create and save a project, then 'open' with the whole list and 'wait'. 'wait' returns when the speaker pauses, ends or has recorded everything ('paused', 'stopped', 'all_recorded'), with all new takes and their track ids; call it again if it only timed out. Until you call 'ready' the panel shows the speaker that you are working: use 'progress' before each step, then trim, export and save. All takes are muted; unmute the one to export and mute it again. After 'paused' or 'all_recorded' call 'ready' and 'wait' again; after 'stopped' call 'close' when done. Do not touch the project between 'ready' and the next pause. Discarded takes stay muted in the project.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "open",
+       "wait",
+       "progress",
+       "ready",
+       "status",
+       "close"
+      ],
+      "description": "status: all takes since 'open'"
+     },
+     "title": {
+      "type": "string",
+      "description": "open: window title, e.g. the name of the play"
+     },
+     "items": {
+      "type": "array",
+      "description": "open: lines in speaking order",
+      "items": {
+       "type": "object",
+       "properties": {
+        "number": {
+         "type": "string",
+         "description": "Number of the figure, e.g. 02"
+        },
+        "figure": {
+         "type": "string"
+        },
+        "voice": {
+         "type": "string",
+         "description": "How the voice should sound"
+        },
+        "sentence": {
+         "type": "string",
+         "description": "Number of the line within the figure, e.g. 01"
+        },
+        "text": {
+         "type": "string"
+        },
+        "file": {
+         "type": "string",
+         "description": "File name without take number and extension. Default: number_figure_sentence"
+        },
+        "take": {
+         "type": "integer",
+         "description": "First take number, e.g. 2 for a repetition. Default 1"
+        },
+        "done": {
+         "type": "boolean",
+         "description": "Already recorded earlier; shown as recorded"
+        }
+       },
+       "required": [
+        "figure",
+        "text"
+       ]
+      }
+     },
+     "timeout": {
+      "type": "integer",
+      "description": "wait: seconds, default 45, at most 1800. Use a long one only if your client allows it"
+     },
+     "until": {
+      "type": "string",
+      "enum": [
+       "pause",
+       "take"
+      ],
+      "description": "wait: 'take' returns after every take as well. Default 'pause'"
+     },
+     "text": {
+      "type": "string",
+      "description": "progress/ready: short text for the speaker, in their language"
+     },
+     "step": {
+      "type": "integer",
+      "description": "progress: current step"
+     },
+     "steps": {
+      "type": "integer",
+      "description": "progress: number of steps"
+     },
+     "window": {
+      "type": "integer",
+      "description": "Project window id from 'status'. Default: the window used last."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "action"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
   }
  ]
 }

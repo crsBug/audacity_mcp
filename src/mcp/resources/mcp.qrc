@@ -1,5 +1,7 @@
 <RCC>
     <qresource prefix="/mcp">
         <file>tools.json</file>
+        <file>RecordingPanel.qml</file>
+        <file>Claudini.qml</file>
     </qresource>
 </RCC>

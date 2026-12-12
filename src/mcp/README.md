@@ -12,6 +12,8 @@ Lets AI assistants operate Audacity through the [Model Context Protocol](https:/
   are answered by the client instead of blocking. Unanswered ones are shown to the user after three minutes.
 * `internal/mcpui` lists controls, takes screenshots and sends mouse and keyboard events. It does not move the
   real mouse pointer. User interfaces that plug-ins draw themselves (VST) are not part of screenshots.
+* `internal/recordingpanel` is a window that leads a speaker through a list of lines. The speaker starts and stops the
+  recordings without the client, which gets the takes and works on them in the pauses.
 * `internal/au3/originalguard` protects recorded and imported audio, see below.
 * `resources/tools.json` describes the tools.
 

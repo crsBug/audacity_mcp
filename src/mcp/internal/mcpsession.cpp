@@ -35,6 +35,7 @@
 #include "mcpinteractive.h"
 #include "mcpjson.h"
 #include "mcpui.h"
+#include "recordingpanel.h"
 
 using namespace au::mcp;
 using namespace au::trackedit;
@@ -101,7 +102,10 @@ void McpSession::init()
     projectHistory()->historyChanged().onReceive(this, [this](HistoryEvent) { onHistoryChanged(); });
 
     McpInteractive::Hooks hooks;
-    hooks.isMcpActive = [this]() { return isMcpActive(); };
+    hooks.isMcpActive = [this]() {
+        //! NOTE While somebody records alone, they have to see the dialogs themselves
+        return m_running || (isMcpActive() && !(m_recordingPanel && m_recordingPanel->isSpeakersTurn()));
+    };
     hooks.onMessage = [this](const QString& message) {
         LOGI() << "message during an MCP action: " << message;
         if (m_running) {
@@ -124,6 +128,9 @@ void McpSession::init()
         return {};
     };
     m_interactive->setHooks(hooks);
+
+    m_recordingPanel = std::make_unique<RecordingPanel>(iocContext(), [this]() { return m_running.has_value(); });
+    m_recordingPanel->init();
 }
 
 int McpSession::windowId() const
@@ -205,6 +212,7 @@ QJsonObject McpSession::openDialog() const
 
 void McpSession::call(const QString& tool, const QJsonObject& args, const Reply& reply)
 {
+    m_recordingPanel->onClientCall();
     if (runPassive(tool, args, reply)) {
         return;
     }
@@ -376,6 +384,8 @@ bool McpSession::runPassive(const QString& tool, const QJsonObject& args, const 
         reply(m_ui->inspect(args.value("query").toString(), std::clamp(args.value("limit").toInt(150), 1, 1000)));
     } else if (tool == "screenshot") {
         reply(takeScreenshot(args));
+    } else if (tool == "recording_panel") {
+        m_recordingPanel->call(args, reply);
     } else if (tool == "dialog") {
         dialog(args, reply);
     } else {
