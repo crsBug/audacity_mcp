@@ -89,6 +89,7 @@ public:
     Q_INVOKABLE void pause();
     Q_INVOKABLE void stopSession();
     Q_INVOKABLE void resume();
+    Q_INVOKABLE void startMove();
 
     static bool german();
     QString title() const { return m_title; }
@@ -153,6 +154,7 @@ private:
     QString open(const QJsonObject& args);
     void close();
     void updateOnTop();
+    void saveGeometry();
     void show();
     void setState(State state);
     void setNotice(const QString& notice);
@@ -188,6 +190,7 @@ private:
     std::unique_ptr<Wait> m_wait;
 
     QTimer m_tick;
+    QTimer m_saveGeometry;
     QTimer m_next; // moves on to the next line
     QElapsedTimer m_recordingTime;
     QElapsedTimer m_lastClientCall;

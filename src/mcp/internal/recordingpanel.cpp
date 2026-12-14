@@ -15,8 +15,10 @@
 #include <QQmlEngine>
 #include <QQuickView>
 #include <QRegularExpression>
+#include <QScreen>
 
 #include "framework/global/log.h"
+#include "framework/global/settings.h"
 
 #include "playback/iplayer.h"
 #include "project/iaudacityproject.h"
@@ -29,6 +31,7 @@ using namespace au::mcp;
 using namespace muse;
 
 static constexpr int NEXT_LINE_MS = 1400;
+static const Settings::Key GEOMETRY("mcp", "recordingPanel/geometry");
 static constexpr int WAIT_DEFAULT_S = 45; // many MCP clients give up after a minute
 static constexpr int WAIT_MAX_S = 1800;
 static constexpr int CLIENT_SILENT_MS = 120000;
@@ -57,6 +60,10 @@ RecordingPanel::RecordingPanel(const modularity::ContextPtr& ctx, const std::fun
 {
     m_tick.setInterval(250);
     connect(&m_tick, &QTimer::timeout, this, &RecordingPanel::ticked);
+
+    m_saveGeometry.setSingleShot(true);
+    m_saveGeometry.setInterval(500);
+    connect(&m_saveGeometry, &QTimer::timeout, this, &RecordingPanel::saveGeometry);
 
     m_next.setSingleShot(true);
     m_next.setInterval(NEXT_LINE_MS);
@@ -553,6 +560,7 @@ QString RecordingPanel::open(const QJsonObject& args)
 
 void RecordingPanel::show()
 {
+    QRect restore;
     if (!m_view) {
         m_view = std::make_unique<QQuickView>();
         m_view->setFlags(Qt::Window | Qt::WindowStaysOnTopHint);
@@ -560,7 +568,19 @@ void RecordingPanel::show()
         m_view->setMinimumSize(QSize(520, 460));
         m_view->resize(760, 620);
         m_view->setColor(QColor("#22252b"));
-        if (const QWindow* main = mainWindow()->qWindow()) {
+        //! NOTE Where the speaker put it last time, if that screen is still there
+        const QStringList saved = QString::fromStdString(settings()->value(GEOMETRY).toString()).split(',');
+        QRect geometry;
+        if (saved.size() == 4) {
+            geometry = QRect(saved[0].toInt(), saved[1].toInt(), saved[2].toInt(), saved[3].toInt());
+        }
+        QScreen* screen = geometry.isValid() ? QGuiApplication::screenAt(geometry.center()) : nullptr;
+        if (screen) {
+            //! NOTE Set again once the window exists, screens may have different scaling
+            restore = geometry.intersected(screen->availableGeometry());
+            m_view->setScreen(screen);
+            m_view->setGeometry(restore);
+        } else if (const QWindow* main = mainWindow()->qWindow()) {
             m_view->setScreen(main->screen());
             m_view->setPosition(main->geometry().center() - QPoint(m_view->width() / 2, m_view->height() / 2));
         }
@@ -574,8 +594,26 @@ void RecordingPanel::show()
     }
     m_view->setTitle(m_title.isEmpty() ? tr2("Recording", "Aufnahme") : m_title);
     m_view->show();
+    if (restore.isValid()) {
+        m_view->setGeometry(restore);
+    }
     m_view->raise();
     m_view->requestActivate();
+}
+
+void RecordingPanel::startMove()
+{
+    if (m_view) {
+        m_view->startSystemMove();
+    }
+}
+
+void RecordingPanel::saveGeometry()
+{
+    if (m_view && m_view->isVisible() && m_view->windowState() == Qt::WindowNoState) {
+        const QRect g = m_view->geometry();
+        settings()->setSharedValue(GEOMETRY, Val(QString("%1,%2,%3,%4").arg(g.x()).arg(g.y()).arg(g.width()).arg(g.height()).toStdString()));
+    }
 }
 
 void RecordingPanel::updateOnTop()
@@ -606,6 +644,9 @@ bool RecordingPanel::eventFilter(QObject* watched, QEvent* event)
 {
     if (event->type() == QEvent::WindowBlocked || event->type() == QEvent::WindowUnblocked) {
         QTimer::singleShot(0, this, &RecordingPanel::updateOnTop);
+    }
+    if ((event->type() == QEvent::Move || event->type() == QEvent::Resize) && watched == m_view.get()) {
+        m_saveGeometry.start();
     }
     if (event->type() == QEvent::Close && watched == m_view.get()) {
         if (!m_items.empty() && !m_stopped) {

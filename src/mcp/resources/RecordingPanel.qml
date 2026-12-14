@@ -81,6 +81,13 @@ Rectangle {
         }
     }
 
+    // the whole background moves the window, also where the title bar is off screen
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton
+        onPressed: panel.startMove()
+    }
+
     // recording
 
     Item {
@@ -268,7 +275,7 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: {
-                const steps = panel.workTotal > 0 ? "  (" + panel.workDone + "/" + panel.workTotal + ")" : ""
+                const steps = panel.workTotal > 0 && root.working ? "  (" + panel.workDone + "/" + panel.workTotal + ")" : ""
                 if (panel.workText !== "")
                     return panel.workText + steps
                 if (root.resting)
@@ -279,8 +286,32 @@ Rectangle {
             color: "#d0d4dc"
         }
 
-        Claudini {
+        Rectangle {
+            id: workBar
             anchors.top: workText.bottom
+            anchors.topMargin: 10
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(parent.width, 520)
+            height: 14
+            radius: 7
+            color: "#1a1c21"
+            visible: root.working && panel.workTotal > 0
+            Accessible.role: Accessible.ProgressBar
+            Accessible.name: root.t("Progress", "Fortschritt")
+            Rectangle {
+                // the step that is reported is still going on
+                readonly property real done: panel.workTotal > 0 ? Math.max(0, Math.min(panel.workDone - 1, panel.workTotal)) / panel.workTotal : 0
+                width: Math.max(height, parent.width * done)
+                height: parent.height
+                radius: 7
+                color: "#ffc46b"
+                Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+            }
+        }
+
+        Claudini {
+            anchors.top: workBar.bottom
+            anchors.topMargin: 4
             anchors.bottom: saying.top
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width
